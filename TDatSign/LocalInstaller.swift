@@ -1,9 +1,11 @@
 import Foundation
 import Network
 import Security
+import Darwin
 
 /// Loopback-only TLS server. No public server receives IPA files or signing keys.
-final class LocalInstaller {
+// All mutable state is confined to queue. Public methods enqueue their changes.
+final class LocalInstaller: @unchecked Sendable {
     private let queue = DispatchQueue(label: "vn.tdat.sign.https")
     private var listener: NWListener?
     private var connections: [UUID: NWConnection] = [:]
