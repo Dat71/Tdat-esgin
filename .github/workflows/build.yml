@@ -1,0 +1,51 @@
+name: Build TDat Sign IPA
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: tdat-sign-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: xcodegen generate
+      - name: Build for iPhone
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodebuild -project TDatSign.xcodeproj -scheme TDatSign \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee build.log
+      - name: Package unsigned IPA
+        run: bash scripts/package.sh
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: TDatSign-unsigned
+          path: build/TDatSign-unsigned.ipa
+          if-no-files-found: error
+      - name: Publish download on Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view build-${{ github.run_number }} >/dev/null 2>&1 || \
+            gh release create build-${{ github.run_number }} \
+              --target "${{ github.sha }}" --title "TDat Sign 1.0 · Build ${{ github.run_number }}" \
+              --notes "IPA chưa ký. Ký và cài lần đầu bằng công cụ bạn đang dùng. Sau khi mở app, nhập P12 và mobileprovision để ký IPA trực tiếp trên iPhone. Cài qua localhost cần cấu hình HTTPS được iOS tin cậy. Chưa kiểm thử trên thiết bị thật."
+          gh release upload build-${{ github.run_number }} build/TDatSign-unsigned.ipa --clobber
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log

@@ -1,0 +1,39 @@
+name: TDatSign
+options:
+  bundleIdPrefix: vn.tdat
+  deploymentTarget:
+    iOS: "16.0"
+packages:
+  ZSignApple:
+    url: https://github.com/zwsn/zsign-ios.git
+    revision: a7f275fb4830ea48adf536fcddee7d05471970d0
+  ZIPFoundation:
+    url: https://github.com/weichsel/ZIPFoundation.git
+    exactVersion: 0.9.19
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGNING_ALLOWED: NO
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+targets:
+  TDatSign:
+    type: application
+    platform: iOS
+    sources: [TDatSign]
+    dependencies:
+      - package: ZSignApple
+      - package: ZIPFoundation
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: vn.tdat.sign
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_FILE: TDatSign/Info.plist
+        MARKETING_VERSION: 1.0.0
+        CURRENT_PROJECT_VERSION: 1
+        GENERATE_INFOPLIST_FILE: NO
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
+schemes:
+  TDatSign:
+    build:
+      targets:
+        TDatSign: all
