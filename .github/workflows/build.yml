@@ -17,7 +17,9 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate Xcode project
-        run: xcodegen generate
+        run: |
+          sips -z 1024 1024 TDatSign/Assets.xcassets/AppIcon.appiconset/Icon.png
+          xcodegen generate
       - name: Build for iPhone
         shell: bash
         run: |

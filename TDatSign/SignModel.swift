@@ -4,6 +4,7 @@ import Security
 
 @MainActor
 final class SignModel: ObservableObject {
+    @Published var options = SigningOptions()
     @Published var identity: SigningIdentity?
     @Published var tls: TLSIdentity?
     @Published var selectedIPA: URL?
@@ -89,7 +90,10 @@ final class SignModel: ObservableObject {
     }
 
     func sign(bundleID: String, name: String) {
-        guard !busy, let selectedIPA, let identity else { return }
+        guard !busy, let selectedIPA else { return }
+        let identity = self.identity
+        let options = self.options
+        if identity == nil && !options.configurationOnly { error = "Nhập chứng chỉ trước khi ký."; return }
         stopServer()
         busy = true
         UIApplication.shared.isIdleTimerDisabled = true
@@ -106,7 +110,7 @@ final class SignModel: ObservableObject {
                 let app = try SigningEngine.sign(ipa: selectedIPA, identity: identity,
                                                  bundleID: bundleID.trimmingCharacters(in: .whitespacesAndNewlines),
                                                  displayName: name.trimmingCharacters(in: .whitespacesAndNewlines),
-                                                 outputDirectory: directory) { message in
+                                                 outputDirectory: directory, options: options) { message in
                     Task { @MainActor in self.status = message }
                 }
                 Task { @MainActor in
@@ -114,6 +118,7 @@ final class SignModel: ObservableObject {
                     self.persist()
                     self.status = "Ký xong: \(app.name)"
                     self.finishWork()
+                    if options.installAfter && !options.configurationOnly { self.install(app) }
                 }
             } catch { Task { @MainActor in self.error = error.localizedDescription; self.status = "Ký thất bại"; self.finishWork() } }
         }

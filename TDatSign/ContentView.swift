@@ -11,6 +11,7 @@ struct ContentView: View {
 
     var body: some View {
         TabView {
+            NavigationStack { FileBrowser(directory: FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]) }.tabItem { Label("Tệp tin", systemImage: "folder.fill") }
             NavigationStack {
                 Form {
                     Section {
@@ -31,6 +32,7 @@ struct ContentView: View {
                         Button("Nhập / thay chứng chỉ") { showCertificate = true }
                     }
                     Section("3 · Tùy chọn") {
+                        NavigationLink("Tùy chọn nâng cao, phiên bản và logo") { SigningOptionsView(options: $model.options) }
                         TextField("Bundle ID · để trống để giữ nguyên", text: $bundleID)
                             .textInputAutocapitalization(.never).autocorrectionDisabled()
                         TextField("Tên ứng dụng · để trống để giữ nguyên", text: $displayName)
@@ -38,7 +40,7 @@ struct ContentView: View {
                     Section {
                         Button { model.sign(bundleID: bundleID, name: displayName) } label: {
                             HStack { Spacer(); Label("Ký IPA", systemImage: "signature"); Spacer() }.font(.headline)
-                        }.disabled(model.selectedIPA == nil || model.identity == nil)
+                        }.disabled(model.selectedIPA == nil || (model.identity == nil && !model.options.configurationOnly))
                     }
                     Section("Trạng thái") {
                         if model.busy { ProgressView() }
@@ -109,10 +111,7 @@ struct ContentView: View {
                 }.disabled(model.busy).navigationTitle("Cài đặt")
             }.tabItem { Label("Cài đặt", systemImage: "gearshape.fill") }
         }.tint(.blue)
-            .fileImporter(isPresented: $showIPA, allowedContentTypes: [UTType(filenameExtension: "ipa") ?? .data]) { result in
-                switch result { case .success(let url): model.importIPA(url)
-                case .failure(let error): model.error = error.localizedDescription }
-            }
+            .sheet(isPresented: $showIPA) { AnyFilePicker { urls in showIPA = false; if let url = urls.first { model.importIPA(url) } } }
             .sheet(isPresented: $showCertificate) { CertificateForm() }
             .sheet(isPresented: $showTLS) { HTTPSForm() }
             .alert("Thông báo", isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })) {
@@ -153,14 +152,16 @@ private struct CertificateForm: View {
                 }
             }.navigationTitle("Chứng chỉ ký IPA").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Đóng") { dismiss() } } }
-        }.fileImporter(isPresented: $picking, allowedContentTypes: [.data, .item]) { result in
+        }.sheet(isPresented: $picking) { AnyFilePicker { urls in
+            picking = false
             do {
-                let url = try result.get()
+                guard let url = urls.first else { return }
                 guard url.pathExtension.lowercased() == (pickP12 ? "p12" : "mobileprovision") else { throw SignError("Chọn đúng loại tệp.") }
                 let data = try SignModel.importedData(url)
                 if pickP12 { p12 = data; p12Name = url.lastPathComponent }
                 else { profile = data; profileName = url.lastPathComponent }
             } catch { self.error = error.localizedDescription }
+        }
         }.alert("Chưa lưu được", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
             Button("Đóng", role: .cancel) { error = nil }
         } message: { Text(error ?? "") }
@@ -197,9 +198,11 @@ private struct HTTPSForm: View {
                 }
             }.navigationTitle("HTTPS nội bộ").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Đóng") { dismiss() } } }
-        }.fileImporter(isPresented: $picking, allowedContentTypes: [UTType(filenameExtension: "p12") ?? .data]) { result in
-            do { let url = try result.get(); p12 = try SignModel.importedData(url); filename = url.lastPathComponent }
+        }.sheet(isPresented: $picking) { AnyFilePicker { urls in
+            picking = false
+            do { guard let url = urls.first else { return }; p12 = try SignModel.importedData(url); filename = url.lastPathComponent }
             catch { self.error = error.localizedDescription }
+        }
         }.alert("Chưa lưu được", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
             Button("Đóng", role: .cancel) { error = nil }
         } message: { Text(error ?? "") }
