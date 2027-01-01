@@ -42,7 +42,7 @@ Không có cấu hình HTTPS thì vẫn ký và xuất IPA được.
 - Không tạo chứng chỉ Apple hoặc gia hạn/chấp nhận chứng chỉ bị thu hồi.
 - Không giải mã IPA App Store được bảo vệ. Dùng IPA do bạn build hoặc được phép ký.
 - Không bảo đảm tương thích mọi app/extension; profile riêng của extension có thể cần công cụ nâng cao.
-- Bản đầu từ chối IPA có symlink, đường dẫn trùng/bất thường, hơn 200.000 mục hoặc giải nén hơn 8 GB.
+- Từ chối IPA có symlink hoặc đường dẫn trùng/bất thường. Nhập tệp không giới hạn loại hoặc dung lượng cố định; dung lượng khả dụng và giới hạn iOS vẫn áp dụng.
 - Metadata profile được đọc từ plist bên trong CMS; kiểm tra này không thay cho xác minh Apple của iOS.
 - Keychain dùng `WhenUnlockedThisDeviceOnly`; đổi nhóm Keychain/chứng chỉ ký app có thể làm mất quyền đọc dữ liệu cũ.
 
@@ -67,3 +67,9 @@ GitHub Actions thực hiện cùng quy trình và phát hành IPA chưa ký. Kh�
 - [ZIPFoundation](https://github.com/weichsel/ZIPFoundation), MIT, phiên bản 0.9.19.
 
 Mã TDat Sign trong repo được phát hành theo MIT; giấy phép thư viện phụ thuộc vẫn áp dụng cho từng thành phần.
+
+## Bản 1.1
+
+Tab Tệp tin có menu ba chấm nhập mọi loại tệp, tạo thư mục, tìm kiếm, nút info để đổi tên cả đuôi, Move/Copy theo đường dẫn thư mục trong Tệp tin, nén ZIP và xóa có xác nhận. Hex Editor đọc và ghi đè từng trang 256 byte, không nạp cả tệp vào RAM.
+
+Bộ chọn tệp dùng UIDocumentPicker với chế độ sao chép và loại .item, khắc phục lọc IPA/P12 bị mờ. Có tùy chọn phiên bản, Bundle ID nhân bản, logo, tên IPA xuất, mức nén nhanh, xóa plugin, URL schemes, UISupportedDevices, trình duyệt tài liệu, JSON Info.plist và chỉ sửa cấu hình. Cài sau ký vẫn cần HTTPS hợp lệ. Chưa có chèn dylib/framework/deb, sửa phụ thuộc jailbreak hay tùy chỉnh entitlements.

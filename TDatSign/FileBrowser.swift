@@ -16,6 +16,7 @@ struct AnyFilePicker: UIViewControllerRepresentable {
     class Coordinator: NSObject, UIDocumentPickerDelegate {
         let completion: ([URL]) -> Void
         init(_ completion: @escaping ([URL]) -> Void) { self.completion = completion }
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { completion([]) }
         func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) { completion(urls) }
     }
 }
